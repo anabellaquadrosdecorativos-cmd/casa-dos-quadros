@@ -68,6 +68,8 @@ export interface CatalogArtwork<Subtheme extends string = string> {
   defaultSizeId: string;
   isCustomUpload?: boolean;
   signature?: string;
+  featured?: boolean;
+  hidden?: boolean;
 }
 
 export function formatCurrencyBRL(value: number): string {

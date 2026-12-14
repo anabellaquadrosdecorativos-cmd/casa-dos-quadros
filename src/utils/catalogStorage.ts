@@ -63,6 +63,14 @@ export async function loadCatalogFromStorage<Subtheme extends string>(
   return fallbackItems;
 }
 
+export const CATALOG_UPDATED_EVENT = 'casa_dos_quadros_catalog_updated';
+
+function emitCatalogUpdated(storageKey: string) {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(CATALOG_UPDATED_EVENT, { detail: { storageKey } }));
+  }
+}
+
 export async function saveCatalogToStorage<Subtheme extends string>(
   storageKey: string,
   items: CatalogArtwork<Subtheme>[]
@@ -85,6 +93,7 @@ export async function saveCatalogToStorage<Subtheme extends string>(
       // Mantém em memória sem travar a aplicação
     }
   }
+  emitCatalogUpdated(storageKey);
 }
 
 export async function clearCatalogFromStorage(storageKey: string): Promise<void> {
@@ -107,4 +116,5 @@ export async function clearCatalogFromStorage(storageKey: string): Promise<void>
   } catch {
     // Ignora
   }
+  emitCatalogUpdated(storageKey);
 }

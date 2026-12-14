@@ -23,6 +23,7 @@ import {
 import { CATALOG_SIZE_OPTIONS, CatalogArtwork } from '../data/catalogTypes';
 import { useOrder } from '../context/OrderContext';
 import {
+  CATALOG_UPDATED_EVENT,
   clearCatalogFromStorage,
   loadCatalogFromStorage,
   saveCatalogToStorage,
@@ -948,8 +949,22 @@ function CatalogGalleryInner<Subtheme extends string>({
       setArtworks(loaded);
       setIsHydrated(true);
     });
+
+    const handleCatalogUpdated = (ev: Event) => {
+      const customEv = ev as CustomEvent<{ storageKey?: string }>;
+      if (customEv.detail?.storageKey && customEv.detail.storageKey !== storageKey) {
+        return;
+      }
+      void loadCatalogFromStorage(storageKey, initialArtworks).then((loaded) => {
+        if (!active) return;
+        setArtworks(loaded);
+      });
+    };
+
+    window.addEventListener(CATALOG_UPDATED_EVENT, handleCatalogUpdated);
     return () => {
       active = false;
+      window.removeEventListener(CATALOG_UPDATED_EVENT, handleCatalogUpdated);
     };
   }, [storageKey, initialArtworks]);
 
@@ -1261,17 +1276,22 @@ function CatalogGalleryInner<Subtheme extends string>({
     void clearCatalogFromStorage(storageKey);
   };
 
+  const visibleArtworks = artworks.filter((item) => !item.hidden);
+
   const filteredArtworks =
     selectedSubtheme === 'Todos'
-      ? artworks
-      : artworks.filter((item) => item.subtheme === selectedSubtheme);
+      ? visibleArtworks
+      : visibleArtworks.filter((item) => item.subtheme === selectedSubtheme);
 
   const hasModifications =
     artworks.length !== initialArtworks.length ||
     artworks.some(
       (item, idx) =>
+        item.id !== initialArtworks[idx]?.id ||
         item.title !== initialArtworks[idx]?.title ||
-        item.imageUrl !== initialArtworks[idx]?.imageUrl
+        item.imageUrl !== initialArtworks[idx]?.imageUrl ||
+        Boolean(item.hidden) ||
+        Boolean(item.featured)
     );
 
   const progressPercentage =
@@ -1562,8 +1582,8 @@ function CatalogGalleryInner<Subtheme extends string>({
             const active = selectedSubtheme === sub;
             const count =
               sub === 'Todos'
-                ? artworks.length
-                : artworks.filter((a) => a.subtheme === sub).length;
+                ? visibleArtworks.length
+                : visibleArtworks.filter((a) => a.subtheme === sub).length;
 
             return (
               <button

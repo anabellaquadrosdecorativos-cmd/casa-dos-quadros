@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, ImagePlus, MessageCircle, Ruler, X } from 'lucide-react';
 import {
   ArtworkItem,
@@ -10,6 +10,8 @@ import {
   LARGE_FORMAT_OPTIONS,
   ORDER_CHECKOUT_NOTICE,
 } from '../data/collections';
+import { INITIAL_PET_ARTWORKS } from '../data/catalogRegistry';
+import { CATALOG_UPDATED_EVENT, loadCatalogFromStorage } from '../utils/catalogStorage';
 
 interface ArtworkGalleryProps {
   collection: CollectionConfig;
@@ -449,12 +451,59 @@ export function ArtworkGallery({
     collection.artworks[0]?.defaultFrame ?? 'Preta Fosca'
   );
   const [activeArtwork, setActiveArtwork] = useState<ArtworkItem | null>(null);
+  const [curatedPetItems, setCuratedPetItems] = useState<ArtworkItem[] | null>(null);
   const { theme } = collection;
+
+  useEffect(() => {
+    if (collection.slug !== 'pet') {
+      setCuratedPetItems(null);
+      return;
+    }
+    let active = true;
+    const petStorageKey = 'casa_dos_quadros_pet_v1';
+    const syncPet = () => {
+      void loadCatalogFromStorage(petStorageKey, INITIAL_PET_ARTWORKS).then((loaded) => {
+        if (!active) return;
+        const origById = new Map(collection.artworks.map((a) => [a.id, a]));
+        const visible: ArtworkItem[] = loaded
+          .filter((item) => !item.hidden)
+          .map((item) => {
+            const orig = origById.get(item.id);
+            return {
+              id: item.id,
+              slotCode: item.code,
+              title: item.title,
+              subtheme: item.subtheme,
+              orientation: orig?.orientation ?? 'vertical',
+              defaultFrame: item.defaultFrame,
+              imageUrl: item.imageUrl || orig?.imageUrl,
+            };
+          });
+        setCuratedPetItems(visible);
+      });
+    };
+
+    syncPet();
+    const onUpdated = (ev: Event) => {
+      const customEv = ev as CustomEvent<{ storageKey?: string }>;
+      if (!customEv.detail?.storageKey || customEv.detail.storageKey === petStorageKey) {
+        syncPet();
+      }
+    };
+    window.addEventListener(CATALOG_UPDATED_EVENT, onUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener(CATALOG_UPDATED_EVENT, onUpdated);
+    };
+  }, [collection.slug, collection.artworks]);
+
+  const baseArtworks =
+    collection.slug === 'pet' && curatedPetItems ? curatedPetItems : collection.artworks;
 
   const filteredArtworks =
     selectedSubtheme === 'Todos'
-      ? collection.artworks
-      : collection.artworks.filter((item) => item.subtheme === selectedSubtheme);
+      ? baseArtworks
+      : baseArtworks.filter((item) => item.subtheme === selectedSubtheme);
 
   return (
     <section id="galeria" className="py-12 sm:py-16">
@@ -519,7 +568,7 @@ export function ArtworkGallery({
               color: selectedSubtheme === 'Todos' ? theme.pillActiveText : theme.textPrimary,
             }}
           >
-            Todos ({collection.artworks.length})
+            Todos ({baseArtworks.length})
           </button>
 
           {collection.subthemes.map((sub) => {

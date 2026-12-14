@@ -19,8 +19,11 @@ import { PopArtPage } from './pages/PopArtPage';
 import { KitchenPage } from './pages/KitchenPage';
 import { FlowersPage } from './pages/FlowersPage';
 import { SantaCeiaPage } from './pages/SantaCeiaPage';
+import { AdminPage } from './pages/AdminPage';
 import { ChatWidget } from './components/ChatWidget';
 import { OrderProvider } from './context/OrderContext';
+import { AdminProvider } from './context/AdminContext';
+import { AdminQuickBar } from './components/AdminQuickBar';
 import { OrderDrawer } from './components/OrderDrawer';
 
 function ScrollToTopAndMeta() {
@@ -70,6 +73,10 @@ function ScrollToTopAndMeta() {
     }
     if (pathname === '/quadros-de-flores') {
       document.title = 'Natureza & Flores — Casa dos Quadros';
+      return;
+    }
+    if (pathname === '/admin') {
+      document.title = 'Painel Administrativo — Casa dos Quadros';
       return;
     }
     const matched = COLLECTIONS.find((c) => c.path === pathname);
@@ -144,6 +151,7 @@ function AppShell() {
   return (
     <>
       <ScrollToTopAndMeta />
+      <AdminQuickBar theme={activeTheme} />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/quadros-cristaos" element={<ChristianPage />} />
@@ -157,6 +165,7 @@ function AppShell() {
         <Route path="/quadros-pop-art" element={<PopArtPage />} />
         <Route path="/quadros-de-cozinha" element={<KitchenPage />} />
         <Route path="/quadros-de-flores" element={<FlowersPage />} />
+        <Route path="/admin" element={<AdminPage />} />
         {COLLECTIONS.map((col) => (
           <Route
             key={col.slug}
@@ -174,10 +183,12 @@ function AppShell() {
 
 export default function App() {
   return (
-    <OrderProvider>
-      <BrowserRouter>
-        <AppShell />
-      </BrowserRouter>
-    </OrderProvider>
+    <AdminProvider>
+      <OrderProvider>
+        <BrowserRouter>
+          <AppShell />
+        </BrowserRouter>
+      </OrderProvider>
+    </AdminProvider>
   );
 }

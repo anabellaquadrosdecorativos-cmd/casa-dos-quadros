@@ -192,12 +192,16 @@ export function Footer({ theme }: FooterProps) {
           }}
         >
           <p>© {new Date().getFullYear()} Casa dos Quadros. Todos os direitos reservados.</p>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <Link to="/" className="hover:underline">
               Página Inicial
             </Link>
             <span aria-hidden="true">·</span>
             <span>Atendimento via WhatsApp</span>
+            <span aria-hidden="true">·</span>
+            <Link to="/admin" className="hover:underline">
+              Painel Administrativo
+            </Link>
           </div>
         </div>
       </div>
